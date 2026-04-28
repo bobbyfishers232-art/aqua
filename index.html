@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>aqua album</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #0b0f19;
+            color: white;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: 70px;
+            background: rgba(10, 15, 30, 0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 999;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .logo img {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid cyan;
+        }
+
+        .logo span {
+            font-size: 20px;
+            font-weight: bold;
+            color: cyan;
+        }
+
+        .header-info {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-right: 40px;
+        }
+
+        main {
+            padding-top: 100px;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        #homeTitle {
+            text-align: center;
+            font-size: 35px;
+            color: cyan;
+            margin-bottom: 10px;
+        }
+
+        #homeSub {
+            text-align: center;
+            font-size: 16px;
+            opacity: 0.8;
+            margin-bottom: 40px;
+        }
+
+        .album-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 25px;
+            max-width: 1300px;
+            margin: auto;
+        }
+
+        .album-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 18px;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .album-card:hover {
+            transform: translateY(-8px);
+            border: 1px solid cyan;
+            box-shadow: 0px 0px 20px rgba(0, 255, 255, 0.25);
+        }
+
+        .album-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .album-content {
+            padding: 15px;
+            text-align: left;
+        }
+
+        .album-content h3 {
+            margin: 0;
+            font-size: 20px;
+            color: white;
+        }
+
+        .album-content p {
+            margin-top: 8px;
+            font-size: 14px;
+            opacity: 0.75;
+        }
+
+        .tag {
+            display: inline-block;
+            margin-top: 10px;
+            background: cyan;
+            color: black;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* FULLSCREEN VIEWER */
+        #viewerPage {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: black;
+            z-index: 2000;
+        }
+
+        #viewerPage img {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+        }
+
+        @media (max-width: 600px) {
+            #homeTitle {
+                font-size: 26px;
+            }
+            header {
+                padding: 0 10px;
+            }
+            .header-info {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header id="header">
+    <div class="logo" onclick="goHome()">
+        <img src="https://cdn-icons-png.flaticon.com/512/616/616408.png" alt="logo">
+        <span>Aqua Album</span>
+    </div>
+
+    <div class="header-info">
+        F11 full màn hình | ← → chuyển ảnh | ESC về trang chủ
+    </div>
+</header>
+
+<main id="homePage">
+    <h1 id="homeTitle">Chọn Album Để Xem</h1>
+    <p id="homeSub">Bấm vào album để mở chế độ xem ảnh full màn hình</p>
+
+    <div class="album-grid" id="albumGrid"></div>
+</main>
+
+<!-- FULLSCREEN VIEWER -->
+<div id="viewerPage">
+    <img id="currentImg" src="" alt="">
+</div>
+
+
+<script>
+    let images = [];
+    let index = 0;
+
+    // ===== DANH SÁCH ALBUM (chỉ cần thêm ở đây) =====
+    const albums = [
+        {
+            name: "Mihara",
+            desc: "Album cosplay Mihara NIKKE (44 ảnh)",
+            tag: "NIKKE",
+            max: 44,
+            min: 2,
+            thumb: "https://cosplaytele.com/wp-content/uploads/2025/05/Aqua-cosplay-Mihara-NIKKE-44_result.webp",
+            url: "https://cosplaytele.com/wp-content/uploads/2025/05/Aqua-cosplay-Mihara-NIKKE-{i}_result.webp"
+        },
+        {
+            name: "Mai Shiranui",
+            desc: "Album cosplay Mai Shiranui (65 ảnh)",
+            tag: "Fatal Fury",
+            max: 65,
+            min: 2,
+            thumb: "https://cosplaytele.com/wp-content/uploads/2025/05/Aqua-cosplay-Mai-Shiranui-Fatal-Fury-65_result.webp",
+            url: "https://cosplaytele.com/wp-content/uploads/2025/05/Aqua-cosplay-Mai-Shiranui-Fatal-Fury-{i}_result.webp"
+        },
+        {
+            name: "Elysia Swimsuit",
+            desc: "Album cosplay Elysia swimsuit (52 ảnh)",
+            tag: "HI3",
+            max: 52,
+            min: 11,
+            thumb: "https://cosplaytele.com/wp-content/uploads/2026/01/Aqua-cosplay-Elysia-Swimsuit-Honkai-Impact-3-52_result.webp",
+            url: "https://cosplaytele.com/wp-content/uploads/2026/01/Aqua-cosplay-Elysia-Swimsuit-Honkai-Impact-3-{i}_result.webp"
+        },
+        {
+            name: "Marin Kitagawa",
+            desc: "Album cosplay Marin Kitagawa (81 ảnh)",
+            tag: "Anime",
+            max: 81,
+            min: 2,
+            thumb: "https://cosplaytele.com/wp-content/uploads/2025/09/Aqua-cosplay-Marin-Kitagawa-New-Outfit-Sono-Bisque-Doll-81_result.webp",
+            url: "https://cosplaytele.com/wp-content/uploads/2025/09/Aqua-cosplay-Marin-Kitagawa-New-Outfit-Sono-Bisque-Doll-{i}_result.webp"
+        },
+        {
+            name: "Yae Miko",
+            desc: "Album cosplay Yae Miko (52 ảnh)",
+            tag: "Genshin",
+            max: 52,
+            min: 1,
+            thumb: "https://cosplaytele.com/wp-content/uploads/2024/08/Aqua-cosplay-Yae-Miko-Genshin-Impact-Part-3-52_result.webp",
+            url: "https://cosplaytele.com/wp-content/uploads/2024/08/Aqua-cosplay-Yae-Miko-Genshin-Impact-Part-3-{i}_result.webp"
+        },
+        {
+            name: "Cô dâu thỏ trắng",
+            desc: "Album cosplay bunny (53 ảnh)",
+            tag: "Bunny",
+            max: 53,
+            min: 1,
+            thumb: "https://cosplaytele.com/wp-content/uploads/2025/12/Aqua-Birthday-Bunny-53_result.webp",
+            url: "https://cosplaytele.com/wp-content/uploads/2025/12/Aqua-Birthday-Bunny-{i}_result.webp"
+        }
+    ];
+
+    // ===== TỰ ĐỘNG TẠO CARD ALBUM =====
+    function renderAlbums() {
+        let grid = document.getElementById("albumGrid");
+        grid.innerHTML = "";
+
+        albums.forEach((album, idx) => {
+            grid.innerHTML += `
+                <div class="album-card" onclick="loadAlbum(${idx})">
+                    <img src="${album.thumb}">
+                    <div class="album-content">
+                        <h3>${album.name}</h3>
+                        <p>${album.desc}</p>
+                        <span class="tag">${album.tag}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // ===== LOAD ALBUM DUY NHẤT =====
+    function loadAlbum(id) {
+        let album = albums[id];
+        images = [];
+        index = 0;
+
+        for (let i = album.max; i >= album.min; i--) {
+            images.push(album.url.replace("{i}", i));
+        }
+
+        openViewer();
+    }
+
+    function openViewer() {
+        document.getElementById("homePage").style.display = "none";
+        document.getElementById("header").style.display = "none";
+        document.getElementById("viewerPage").style.display = "block";
+        showImage();
+    }
+
+    function showImage() {
+        if (images.length === 0) return;
+        document.getElementById("currentImg").src = images[index];
+    }
+
+    function nextImage() {
+        if (images.length === 0) return;
+        index++;
+        if (index >= images.length) index = 0;
+        showImage();
+    }
+
+    function prevImage() {
+        if (images.length === 0) return;
+        index--;
+        if (index < 0) index = images.length - 1;
+        showImage();
+    }
+
+    function goHome() {
+        images = [];
+        index = 0;
+
+        document.getElementById("viewerPage").style.display = "none";
+        document.getElementById("homePage").style.display = "block";
+        document.getElementById("header").style.display = "flex";
+        document.getElementById("currentImg").src = "";
+    }
+
+    // click vào ảnh => next
+    document.getElementById("viewerPage").addEventListener("click", function () {
+        nextImage();
+    });
+
+    // phím điều khiển
+    document.addEventListener("keydown", function (event) {
+        if (document.getElementById("viewerPage").style.display === "block") {
+            if (event.key === "ArrowRight") nextImage();
+            else if (event.key === "ArrowLeft") prevImage();
+            else if (event.key === "Escape") goHome();
+        }
+    });
+
+    // chạy khi mở web
+    renderAlbums();
+</script>
+
+</body>
+</html>
