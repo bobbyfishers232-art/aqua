@@ -320,9 +320,16 @@
         document.getElementById("currentImg").src = "";
     }
 
-    // click vào ảnh => next
-    document.getElementById("viewerPage").addEventListener("click", function () {
-        nextImage();
+    // chạm trái/phải để chuyển ảnh (mobile)
+    document.getElementById("viewerPage").addEventListener("click", function (e) {
+        let screenWidth = window.innerWidth;
+        let clickX = e.clientX;
+
+        if (clickX < screenWidth / 2) {
+            prevImage(); // nửa trái
+        } else {
+            nextImage(); // nửa phải
+        }
     });
 
     // phím điều khiển
