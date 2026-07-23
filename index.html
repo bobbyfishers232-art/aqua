@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>aqua album</title>
+    <title>album</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <style>
+        * { box-sizing: border-box; }
         body {
             margin: 0;
             font-family: Arial, sans-serif;
             background: #0b0f19;
             color: white;
         }
-
         header {
             position: fixed;
             top: 0;
@@ -26,32 +26,72 @@
             padding: 0 20px;
             z-index: 999;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 10px;
+            flex-wrap: nowrap;
         }
-
         .logo {
             display: flex;
             align-items: center;
             gap: 10px;
             cursor: pointer;
+            flex-shrink: 0;
         }
-
         .logo img {
             width: 45px;
             height: 45px;
             border-radius: 50%;
             border: 2px solid cyan;
         }
-
         .logo span {
             font-size: 20px;
             font-weight: bold;
             color: cyan;
         }
-
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: nowrap;
+            flex: 1;
+            justify-content: flex-end;
+        }
+        .header-actions input[type="text"] {
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: 1px solid #444;
+            background: #1a1f2b;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            max-width: 200px;
+            min-width: 120px;
+        }
+        .header-actions input[type="text"]:focus {
+            border-color: cyan;
+        }
+        .header-actions button {
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: none;
+            background: cyan;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .header-actions button:hover {
+            background: #00e5e5;
+            transform: scale(1.03);
+        }
         .header-info {
             font-size: 14px;
             opacity: 0.8;
-            margin-right: 40px;
+            display: none; /* ẩn trên mobile, sẽ show trên desktop nếu muốn */
+        }
+        @media (min-width: 768px) {
+            .header-info { display: inline; }
         }
 
         main {
@@ -59,19 +99,70 @@
             padding-left: 20px;
             padding-right: 20px;
         }
-
         #homeTitle {
             text-align: center;
             font-size: 35px;
             color: cyan;
             margin-bottom: 10px;
         }
-
         #homeSub {
             text-align: center;
             font-size: 16px;
             opacity: 0.8;
-            margin-bottom: 40px;
+            margin-bottom: 20px;
+        }
+
+        /* Form thêm album (ẩn/hiện) */
+        #addFormPanel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 18px;
+            padding: 20px 25px;
+            max-width: 700px;
+            margin: 0 auto 30px auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: none;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        #addFormPanel.show {
+            display: flex;
+        }
+        #addFormPanel input {
+            flex: 1 0 150px;
+            padding: 10px 14px;
+            border-radius: 30px;
+            border: 1px solid #444;
+            background: #1a1f2b;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+        }
+        #addFormPanel input:focus {
+            border-color: cyan;
+        }
+        #addFormPanel button {
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: none;
+            background: cyan;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 14px;
+            flex: 0 0 auto;
+        }
+        #addFormPanel button:hover {
+            background: #00e5e5;
+            transform: scale(1.03);
+        }
+        #addFormPanel .hint {
+            width: 100%;
+            font-size: 12px;
+            opacity: 0.6;
+            margin-top: -5px;
         }
 
         .album-grid {
@@ -81,7 +172,6 @@
             max-width: 1300px;
             margin: auto;
         }
-
         .album-card {
             background: rgba(255, 255, 255, 0.05);
             border-radius: 18px;
@@ -89,38 +179,34 @@
             transition: 0.3s;
             border: 1px solid rgba(255, 255, 255, 0.08);
             overflow: hidden;
+            position: relative;
         }
-
         .album-card:hover {
             transform: translateY(-8px);
             border: 1px solid cyan;
             box-shadow: 0px 0px 20px rgba(0, 255, 255, 0.25);
         }
-
         .album-card img {
             width: 100%;
             height: 180px;
             object-fit: cover;
             display: block;
+            background: #1a1f2b;
         }
-
         .album-content {
             padding: 15px;
             text-align: left;
         }
-
         .album-content h3 {
             margin: 0;
             font-size: 20px;
             color: white;
         }
-
         .album-content p {
             margin-top: 8px;
             font-size: 14px;
             opacity: 0.75;
         }
-
         .tag {
             display: inline-block;
             margin-top: 10px;
@@ -131,8 +217,26 @@
             font-size: 12px;
             font-weight: bold;
         }
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,0,0,0.7);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            z-index: 10;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .album-card:hover .delete-btn {
+            opacity: 1;
+        }
 
-        /* FULLSCREEN VIEWER */
         #viewerPage {
             display: none;
             position: fixed;
@@ -143,37 +247,48 @@
             background: black;
             z-index: 2000;
         }
-
         #viewerPage img {
             width: 100vw;
             height: 100vh;
             object-fit: contain;
+            background: black;
         }
-
+        #loadingIndicator {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: cyan;
+            font-size: 20px;
+            z-index: 3000;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px 40px;
+            border-radius: 10px;
+            border: 1px solid cyan;
+        }
         @media (max-width: 600px) {
-            #homeTitle {
-                font-size: 26px;
-            }
-            header {
-                padding: 0 10px;
-            }
-            .header-info {
-                display: none;
-            }
+            #homeTitle { font-size: 26px; }
+            header { padding: 0 10px; flex-wrap: wrap; height: auto; min-height: 60px; }
+            .header-actions input[type="text"] { max-width: 120px; min-width: 80px; font-size: 12px; }
+            .header-actions button { font-size: 12px; padding: 4px 12px; }
+            main { padding-top: 80px; }
+            #addFormPanel input { flex: 1 0 100%; }
         }
     </style>
 </head>
-
 <body>
 
 <header id="header">
     <div class="logo" onclick="goHome()">
-        <img src="https://cosplaytele.com/wp-content/uploads/2022/12/aqua-cosplay-Tech-Cat-Girl-29_result.webp" alt="logo">
-        <span>Aqua Album</span>
+        <img src="https://cosplaytele.com/wp-content/uploads/2022/12/aqua-cosplay-Tech-Cat-Girl-29_result.webp" alt="logo" referrerpolicy="no-referrer">
+        <span>Album</span>
     </div>
 
-    <div class="header-info">
-        F11 full màn hình | ← → chuyển ảnh | ESC về trang chủ
+    <div class="header-actions">
+        <input type="text" id="searchInput" placeholder="🔍 Tìm theo tag..." oninput="filterAlbums()">
+        <button onclick="toggleAddForm()">➕ Thêm</button>
+        <span class="header-info">| ← → chuyển ảnh | ESC thoát</span>
     </div>
 </header>
 
@@ -181,21 +296,36 @@
     <h1 id="homeTitle">Chọn Album Để Xem</h1>
     <p id="homeSub">Bấm vào album để mở chế độ xem ảnh full màn hình</p>
 
+    <!-- Form thêm album -->
+    <div id="addFormPanel">
+        <input type="text" id="thumbInput" placeholder="URL ảnh bìa (thumb)" value="https://cosplaytele.com/wp-content/uploads/2025/05/Aqua-cosplay-Mihara-NIKKE-44_result.webp">
+        <input type="number" id="maxInput" placeholder="Số ảnh max" value="44">
+        <input type="number" id="minInput" placeholder="Số ảnh min" value="2">
+        <input type="text" id="tagInput" placeholder="Tag (để trống tự tạo)" value="">
+        <button onclick="addAlbumFromForm()">➕ Thêm album</button>
+        <div class="hint">💡 URL thumb + max/min → tự động tạo tên, description, URL template. Tag tự suy từ link nếu không nhập.</div>
+    </div>
+
     <div class="album-grid" id="albumGrid"></div>
 </main>
 
-<!-- FULLSCREEN VIEWER -->
+<!-- Viewer -->
 <div id="viewerPage">
-    <img id="currentImg" src="" alt="">
+    <img id="currentImg" src="" alt="" referrerpolicy="no-referrer">
 </div>
 
+<!-- Loading -->
+<div id="loadingIndicator">Đang tải ảnh...</div>
 
 <script>
+    // ===== BIẾN TOÀN CỤC =====
     let images = [];
     let index = 0;
+    let currentAlbumId = -1;
+    let allAlbums = []; // sẽ load từ localStorage
 
-    // ===== DANH SÁCH ALBUM (chỉ cần thêm ở đây) =====
-    const albums = [
+    // ===== DANH SÁCH ALBUM MẶC ĐỊNH =====
+    const defaultAlbums = [
         {
             name: "Mihara",
             desc: "Album cosplay Mihara NIKKE (44 ảnh)",
@@ -251,117 +381,117 @@
             url: "https://cosplaytele.com/wp-content/uploads/2025/12/Aqua-Birthday-Bunny-{i}_result.webp"
         },
         {
-            name: "blue rabbit",
-            desc: "Thỏ Xanh",
-            tag: "Fatal Fury",
-            max: 90,
+            name: "Blue Rabbit",
+            desc: "Thỏ Xanh (78 ảnh)",
+            tag: "Blue Archive",
+            max: 78,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2023/10/aqua-cosplay-Ichinose-Asuna-Bunny-Girl-Blue-Archive-78_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2023/10/aqua-cosplay-Ichinose-Asuna-Bunny-Girl-Blue-Archive-{i}_result.webp"
         },
         {
-            name: "castorice",
-            desc: "em gao",
-            tag: "Genshi",
-            max: 69,
+            name: "Castorice",
+            desc: "Album cosplay Castorice (48 ảnh)",
+            tag: "Honkai Star Rail",
+            max: 48,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2025/07/Aqua-cosplay-Castorice-HonkaiStar-Rail-48_result.webp",
-            url: "https://cosplaytele.com/wp-content/uploads/2023/10/aqua-cosplay-Ichinose-Asuna-Bunny-Girl-Blue-Archive-{i}_result.webp"
+            url: "https://cosplaytele.com/wp-content/uploads/2025/07/Aqua-cosplay-Castorice-HonkaiStar-Rail-{i}_result.webp"
         },
         {
-            name: "tsukatsuki-rio",
-            desc: "bunny den",
-            tag: "Genshi",
-            max: 67,
+            name: "Tsukatsuki Rio",
+            desc: "Album cosplay Tsukatsuki Rio (65 ảnh)",
+            tag: "Blue Archive",
+            max: 65,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2025/03/Aqua-cosplay-Tsukatsuki-Rio-Blue-Archive-65_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2025/03/Aqua-cosplay-Tsukatsuki-Rio-Blue-Archive-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 90,
+            name: "Eula",
+            desc: "Album cosplay Eula (39 ảnh)",
+            tag: "Genshin",
+            max: 39,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2022/08/aqua-cosplay-Eula-Genshin-Impact-39_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2022/08/aqua-cosplay-Eula-Genshin-Impact-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 124,
+            name: "Tech Cat Girl",
+            desc: "Album Tech Cat Girl (29 ảnh)",
+            tag: "Cosplay",
+            max: 29,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2022/12/aqua-cosplay-Tech-Cat-Girl-29_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2022/12/aqua-cosplay-Tech-Cat-Girl-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 45,
+            name: "Tifa Lockhart",
+            desc: "Album cosplay Tifa Lockhart (32 ảnh)",
+            tag: "Final Fantasy",
+            max: 32,
             min: 21,
             thumb: "https://cosplaytele.com/wp-content/uploads/2023/03/aqua-cosplay-Tifa-Lockhart-Final-Fantasy-32_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2023/03/aqua-cosplay-Tifa-Lockhart-Final-Fantasy-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
+            name: "Jabami Yumeko Bunny",
+            desc: "Album Jabami Yumeko Bunny (71 ảnh)",
+            tag: "Kakegurui",
             max: 71,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2023/01/aqua-cosplay-Jabami-Yumeko-Bunny-Kakegurui-71_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2023/01/aqua-cosplay-Jabami-Yumeko-Bunny-Kakegurui-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 68,
+            name: "Jabami Yumeko",
+            desc: "Album Jabami Yumeko (67 ảnh)",
+            tag: "Kakegurui",
+            max: 67,
             min: 29,
             thumb: "https://cosplaytele.com/wp-content/uploads/2022/12/Aqua-Jabami-Yumeko-67_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2022/12/Aqua-Jabami-Yumeko-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 130,
+            name: "Yor Forger",
+            desc: "Album cosplay Yor Forger (123 ảnh)",
+            tag: "Spy x Family",
+            max: 123,
             min: 67,
             thumb: "https://cosplaytele.com/wp-content/uploads/2022/12/Aqua-cosplay-Yor-Forger-Spy-x-Family-123_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2022/12/Aqua-cosplay-Yor-Forger-Spy-x-Family-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 47,
+            name: "Raiden Shogun",
+            desc: "Album cosplay Raiden Shogun (3 ảnh)",
+            tag: "Genshin",
+            max: 3,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2024/08/Aqua-cosplay-Raiden-Shogun-Genshin-Impact-Part-2-3_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2024/08/Aqua-cosplay-Raiden-Shogun-Genshin-Impact-Part-2-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
+            name: "Shenhe",
+            desc: "Album cosplay Shenhe (85 ảnh)",
+            tag: "Genshin",
             max: 85,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2024/08/Aqua-cosplay-Shenhe-Genshin-Impact-Part-2-85_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2024/08/Aqua-cosplay-Shenhe-Genshin-Impact-Part-2-{i}_result.webp"
         },
         {
-            name: "eula",
-            desc: "eula",
-            tag: "Genshi",
-            max: 40,
+            name: "Yelan",
+            desc: "Album cosplay Yelan (39 ảnh)",
+            tag: "Genshin",
+            max: 39,
             min: 1,
             thumb: "https://cosplaytele.com/wp-content/uploads/2024/09/Aqua-cosplay-Yelan-Genshin-Impact-Part-2-39_result.webp",
             url: "https://cosplaytele.com/wp-content/uploads/2024/09/Aqua-cosplay-Yelan-Genshin-Impact-Part-2-{i}_result.webp"
         },
         {
-            name: "[Maikage (Mikage)] Yarasete yarutte Itten no! | What I'm Saying Is, I'll Let You Do It!",
-            desc: "Maikage",
-            tag: "Maikage",
+            name: "[Maikage] Yarasete yarutte Itten no!",
+            desc: "Maikage doujinshi (56 ảnh)",
+            tag: "Doujinshi",
             max: 56,
             min: 1,
             thumb: "https://i5.nhentaimg.com/018/i9yek2m38c/1.webp",
@@ -369,107 +499,284 @@
         },
         {
             name: "Rental Suieibu Kanojo",
-            desc: "Rental Suieibu Kanojo",
-            tag: "Rental Suieibu Kanojo",
+            desc: "Rental Suieibu Kanojo (134 ảnh)",
+            tag: "Doujinshi",
             max: 134,
             min: 1,
             thumb: "https://i5.nhentaimg.com/018/e46rkhayxs/1.webp",
             url: "https://i5.nhentaimg.com/018/e46rkhayxs/{i}.webp"
+        },
+        {
+            name: "Dongeuran - Wet",
+            desc: "Album Dongeuran Wet Girl (150 ảnh)",
+            tag: "Cosplay",
+            max: 150,
+            min: 1,
+            thumb: "https://images02.pixibb.com/2024/08/04/Dongeuran-Wet-Girl-PixiBB.COM-123.jpg",
+            url: "https://images02.pixibb.com/2024/08/04/Dongeuran-Wet-Girl-PixiBB.COM-{i:3}.jpg"
+        },
+        {
+            name: "Dongeuran School Meese",
+            desc: "Album Dongeuran School Meese (114 ảnh)",
+            tag: "Cosplay",
+            max: 114,
+            min: 1,
+            thumb: "https://images02.pixibb.com/2024/08/02/Dongeuran-School-Meese-PixiBB.COM-041.jpg",
+            url: "https://images02.pixibb.com/2024/08/02/Dongeuran-School-Meese-PixiBB.COM-{i:3}.jpg"
         }
     ];
 
-    // ===== TỰ ĐỘNG TẠO CARD ALBUM =====
-    function renderAlbums() {
-        let grid = document.getElementById("albumGrid");
-        grid.innerHTML = "";
+    // ===== QUẢN LÝ ALBUM (localStorage) =====
+    function loadAlbumsFromStorage() {
+        let stored = localStorage.getItem('aquaAlbums');
+        if (stored) {
+            try {
+                allAlbums = JSON.parse(stored);
+                return;
+            } catch(e) {}
+        }
+        // Chưa có hoặc lỗi -> copy default
+        allAlbums = defaultAlbums.map(a => ({...a}));
+        localStorage.setItem('aquaAlbums', JSON.stringify(allAlbums));
+    }
 
-        albums.forEach((album, idx) => {
+    function saveAlbumsToStorage() {
+        localStorage.setItem('aquaAlbums', JSON.stringify(allAlbums));
+    }
+
+    // ===== TẠO TAG TỰ ĐỘNG TỪ URL =====
+    function guessTagFromUrl(url) {
+        try {
+            // Lấy tên file (bỏ query)
+            let fileName = url.split('/').pop().split('?')[0];
+            // Nếu có số ở cuối, bỏ số và đuôi
+            let tag = fileName.replace(/[-_]\d+.*/, '').replace(/\.[^.]+$/, '');
+            // Nếu tag rỗng, thử lấy tên folder cuối
+            if (!tag) {
+                let pathParts = url.split('/');
+                let folder = pathParts[pathParts.length - 2];
+                if (folder) tag = folder;
+            }
+            // Thay dấu gạch nối, gạch dưới bằng khoảng trắng, viết hoa chữ cái đầu
+            tag = tag.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            return tag || 'Custom';
+        } catch(e) {
+            return 'Custom';
+        }
+    }
+
+    // ===== TẠO URL TEMPLATE TỪ THUMB =====
+    function guessUrlTemplate(thumb) {
+        let match = thumb.match(/(\d+)(?=[_.-]*(\.\w+)?$)/);
+        if (!match) {
+            return thumb.replace(/\.\w+$/, '-{i}.jpg');
+        }
+        let numStr = match[1];
+        let padding = numStr.length;
+        let placeholder = (padding === 1) ? '{i}' : `{i:${padding}}`;
+        return thumb.replace(/(\d+)(?=[_.-]*(\.\w+)?$)/, placeholder);
+    }
+
+    // ===== THÊM ALBUM TỪ FORM =====
+    function addAlbumFromForm() {
+        const thumb = document.getElementById('thumbInput').value.trim();
+        const max = parseInt(document.getElementById('maxInput').value);
+        const min = parseInt(document.getElementById('minInput').value);
+        let tag = document.getElementById('tagInput').value.trim();
+
+        if (!thumb || isNaN(max) || isNaN(min) || max < min) {
+            alert('Vui lòng nhập đúng URL thumb, max >= min');
+            return;
+        }
+
+        // Nếu không nhập tag, tự tạo
+        if (!tag) {
+            tag = guessTagFromUrl(thumb);
+        }
+
+        // Tạo tên album từ tên file thumb
+        let fileName = thumb.split('/').pop().split('?')[0];
+        let name = fileName.replace(/[-_]\d+.*/, '').replace(/[._]/g, ' ').trim();
+        if (!name) name = 'Album mới';
+
+        let urlTemplate = guessUrlTemplate(thumb);
+        let desc = `${name} (${max - min + 1} ảnh)`;
+
+        const newAlbum = {
+            name: name,
+            desc: desc,
+            tag: tag,
+            max: max,
+            min: min,
+            thumb: thumb,
+            url: urlTemplate
+        };
+
+        allAlbums.push(newAlbum);
+        saveAlbumsToStorage();
+        renderAlbums();
+        filterAlbums(); // refresh search
+
+        // Reset một số field
+        document.getElementById('maxInput').value = '';
+        document.getElementById('minInput').value = '';
+        document.getElementById('tagInput').value = '';
+        document.getElementById('thumbInput').focus();
+        alert(`✅ Đã thêm album "${name}" với tag "${tag}"`);
+    }
+
+    // ===== XÓA ALBUM =====
+    function deleteAlbum(index) {
+        if (!confirm('Xóa album này?')) return;
+        allAlbums.splice(index, 1);
+        saveAlbumsToStorage();
+        renderAlbums();
+        filterAlbums(); // cập nhật tìm kiếm
+    }
+
+    // ===== BUILD URL HỖ TRỢ ĐỊNH DẠNG =====
+    function buildImageUrl(urlTemplate, idx) {
+        if (urlTemplate.includes('{i:3}')) {
+            return urlTemplate.replace('{i:3}', String(idx).padStart(3, '0'));
+        } else if (urlTemplate.includes('{i:2}')) {
+            return urlTemplate.replace('{i:2}', String(idx).padStart(2, '0'));
+        } else if (urlTemplate.includes('{i:4}')) {
+            return urlTemplate.replace('{i:4}', String(idx).padStart(4, '0'));
+        } else {
+            return urlTemplate.replace('{i}', idx);
+        }
+    }
+
+    // ===== RENDER ALBUM GRID (có filter theo tag) =====
+    function renderAlbums(filterText = '') {
+        const grid = document.getElementById('albumGrid');
+        grid.innerHTML = '';
+
+        const lowerFilter = filterText.toLowerCase();
+        const filtered = allAlbums.filter(album => 
+            album.tag.toLowerCase().includes(lowerFilter)
+        );
+
+        if (filtered.length === 0) {
+            grid.innerHTML = `<p style="text-align:center;opacity:0.6;grid-column:1/-1;">Không tìm thấy album với tag "${filterText}"</p>`;
+            return;
+        }
+
+        const fallbackSvg = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='180' viewBox='0 0 260 180'%3E%3Crect fill='%231a1f2b' width='260' height='180'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23888' font-family='sans-serif' font-size='16'%3ENo Image%3C/text%3E%3C/svg%3E`;
+
+        filtered.forEach((album, idx) => {
+            // Tìm chỉ số thực trong allAlbums để xóa đúng
+            const realIndex = allAlbums.indexOf(album);
             grid.innerHTML += `
-                <div class="album-card" onclick="loadAlbum(${idx})">
-                    <img src="${album.thumb}">
+                <div class="album-card" onclick="loadAlbum(${realIndex})">
+                    <img src="${album.thumb}" alt="${album.name}" 
+                         referrerpolicy="no-referrer"
+                         onerror="this.src='${fallbackSvg}'">
                     <div class="album-content">
                         <h3>${album.name}</h3>
                         <p>${album.desc}</p>
                         <span class="tag">${album.tag}</span>
                     </div>
+                    <button class="delete-btn" onclick="event.stopPropagation(); deleteAlbum(${realIndex})">✕</button>
                 </div>
             `;
         });
     }
 
-    // ===== LOAD ALBUM DUY NHẤT =====
+    // ===== FILTER (gọi từ input search) =====
+    function filterAlbums() {
+        const searchText = document.getElementById('searchInput').value.trim();
+        renderAlbums(searchText);
+    }
+
+    // ===== Toggle form thêm album =====
+    function toggleAddForm() {
+        const panel = document.getElementById('addFormPanel');
+        panel.classList.toggle('show');
+    }
+
+    // ===== LOAD ALBUM (XEM ẢNH) =====
     function loadAlbum(id) {
-        let album = albums[id];
+        if (id < 0 || id >= allAlbums.length) return;
+        const album = allAlbums[id];
+        currentAlbumId = id;
         images = [];
         index = 0;
 
+        document.getElementById('loadingIndicator').style.display = 'block';
+
         for (let i = album.max; i >= album.min; i--) {
-            images.push(album.url.replace("{i}", i));
+            images.push(buildImageUrl(album.url, i));
         }
 
-        openViewer();
+        setTimeout(() => {
+            document.getElementById('loadingIndicator').style.display = 'none';
+            openViewer();
+        }, 500);
     }
 
     function openViewer() {
-        document.getElementById("homePage").style.display = "none";
-        document.getElementById("header").style.display = "none";
-        document.getElementById("viewerPage").style.display = "block";
+        document.getElementById('homePage').style.display = 'none';
+        document.getElementById('header').style.display = 'none';
+        document.getElementById('viewerPage').style.display = 'block';
         showImage();
     }
 
     function showImage() {
         if (images.length === 0) return;
-        document.getElementById("currentImg").src = images[index];
+        document.getElementById('currentImg').src = images[index];
     }
 
     function nextImage() {
         if (images.length === 0) return;
-        index++;
-        if (index >= images.length) index = 0;
+        index = (index + 1) % images.length;
         showImage();
     }
 
     function prevImage() {
         if (images.length === 0) return;
-        index--;
-        if (index < 0) index = images.length - 1;
+        index = (index - 1 + images.length) % images.length;
         showImage();
     }
 
     function goHome() {
         images = [];
         index = 0;
-
-        document.getElementById("viewerPage").style.display = "none";
-        document.getElementById("homePage").style.display = "block";
-        document.getElementById("header").style.display = "flex";
-        document.getElementById("currentImg").src = "";
+        currentAlbumId = -1;
+        document.getElementById('viewerPage').style.display = 'none';
+        document.getElementById('homePage').style.display = 'block';
+        document.getElementById('header').style.display = 'flex';
+        document.getElementById('currentImg').src = '';
+        document.getElementById('loadingIndicator').style.display = 'none';
     }
 
-    // chạm trái/phải để chuyển ảnh (mobile)
-    document.getElementById("viewerPage").addEventListener("click", function (e) {
-        let screenWidth = window.innerWidth;
-        let clickX = e.clientX;
+    // ===== SỰ KIỆN =====
+    document.getElementById('viewerPage').addEventListener('click', function(e) {
+        if (e.clientX < window.innerWidth / 2) prevImage();
+        else nextImage();
+    });
 
-        if (clickX < screenWidth / 2) {
-            prevImage(); // nửa trái
-        } else {
-            nextImage(); // nửa phải
+    document.addEventListener('keydown', function(e) {
+        if (document.getElementById('viewerPage').style.display === 'block') {
+            if (e.key === 'ArrowRight') { e.preventDefault(); nextImage(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); prevImage(); }
+            else if (e.key === 'Escape') { goHome(); }
         }
     });
 
-    // phím điều khiển
-    document.addEventListener("keydown", function (event) {
-        if (document.getElementById("viewerPage").style.display === "block") {
-            if (event.key === "ArrowRight") nextImage();
-            else if (event.key === "ArrowLeft") prevImage();
-            else if (event.key === "Escape") goHome();
+    document.getElementById('currentImg').addEventListener('error', function() {
+        if (images.length > 0) {
+            console.warn('Lỗi tải ảnh, chuyển tiếp:', this.src);
+            nextImage();
         }
     });
 
-    // chạy khi mở web
+    // ===== KHỞI CHẠY =====
+    loadAlbumsFromStorage();
     renderAlbums();
+    console.log('✅ Aqua Album với tìm kiếm tag và thêm album từ header!');
+    console.log(`📚 Tổng số album: ${allAlbums.length}`);
+    console.log('🔍 Gõ tag vào ô tìm kiếm để lọc');
 </script>
-
 </body>
 </html>
