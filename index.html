@@ -377,13 +377,32 @@
 
     <!-- Form thêm album -->
     <div id="addFormPanel">
+        <select id="albumMode" onchange="toggleTimestampMode()"
+                style="flex:1 0 140px;padding:8px 12px;border-radius:30px;border:1px solid #444;background:#1a1f2b;color:white;font-size:13px;">
+            <option value="normal">Album thường</option>
+            <option value="timestamp">Album Timestamp</option>
+        </select>
+
         <input type="text" id="thumbInput" placeholder="URL thumb" value="https://cosplaytele.com/wp-content/uploads/2025/05/Aqua-cosplay-Mihara-NIKKE-44_result.webp">
+
+        <input type="text" id="timestampBaseInput" placeholder="URL thư mục gốc, ví dụ: https://.../0004/"
+               style="display:none;">
+
         <input type="number" id="maxInput" placeholder="max" value="44">
         <input type="number" id="minInput" placeholder="min" value="2">
         <input type="text" id="tagInput" placeholder="Tag (để trống tự tạo)">
         <button onclick="addAlbumFromForm()">➕ Thêm</button>
         <button onclick="toggleAddForm()" style="background:#555;">✖</button>
-        <div class="hint" style="width:100%;font-size:12px;opacity:0.6;margin-top:2px;">💡 URL thumb + max/min → tự động tạo tên, desc, URL template</div>
+
+        <div id="timestampHint" class="hint" style="display:none;width:100%;font-size:12px;opacity:0.7;margin-top:2px;">
+            💡 Timestamp mode: chỉ cần nhập URL thư mục. Mỗi ảnh sẽ được tạo dạng
+            <code>{i}-{timestamp_ms}-{8_hex}.jpg</code>. Mã 8 hex được sinh từ SHA-256(timestamp + page).
+            Đây là bộ sinh riêng của chương trình, không phải công thức đã xác định của website nguồn.
+        </div>
+
+        <div id="normalHint" class="hint" style="width:100%;font-size:12px;opacity:0.6;margin-top:2px;">
+            💡 URL thumb + max/min → tự động tạo tên, desc, URL template
+        </div>
     </div>
 
     <!-- Form sửa album -->
@@ -499,16 +518,117 @@
     }
 
     // ===== THÊM ALBUM =====
-    function addAlbumFromForm() {
-        const thumb = document.getElementById('thumbInput').value.trim();
+    function toggleTimestampMode() {
+        const mode = document.getElementById('albumMode').value;
+        const isTimestamp = mode === 'timestamp';
+
+        document.getElementById('thumbInput').style.display = isTimestamp ? 'none' : '';
+        document.getElementById('timestampBaseInput').style.display = isTimestamp ? '' : 'none';
+        document.getElementById('timestampHint').style.display = isTimestamp ? 'block' : 'none';
+        document.getElementById('normalHint').style.display = isTimestamp ? 'none' : 'block';
+    }
+
+    function bytesToHex(buffer) {
+        return Array.from(new Uint8Array(buffer))
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join('');
+    }
+
+    async function makeTimestampHex(page, timestamp) {
+        const input = `${page}:${timestamp}`;
+        const data = new TextEncoder().encode(input);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return bytesToHex(digest).slice(0, 8);
+    }
+
+    function normalizeBaseUrl(url) {
+        url = url.trim();
+        if (!url.endsWith('/')) url += '/';
+        return url;
+    }
+
+    async function generateTimestampUrls(baseUrl, min, max) {
+        const result = {};
+
+        // Mỗi ảnh có timestamp riêng, được tạo liên tiếp giống ý tưởng filename:
+        // page-timestamp_ms-8hex.jpg
+        for (let i = min; i <= max; i++) {
+            const timestamp = Date.now();
+            const hex = await makeTimestampHex(i, timestamp);
+            result[i] = `${baseUrl}${i}-${timestamp}-${hex}.jpg`;
+
+            // Tránh việc 2 ảnh được tạo cùng một millisecond.
+            await new Promise(resolve => setTimeout(resolve, 2));
+        }
+
+        return result;
+    }
+
+    async function addAlbumFromForm() {
+        const mode = document.getElementById('albumMode').value;
         const max = parseInt(document.getElementById('maxInput').value);
         const min = parseInt(document.getElementById('minInput').value);
         let tag = document.getElementById('tagInput').value.trim();
-        if (!thumb || isNaN(max) || isNaN(min) || max < min) {
-            alert('Vui lòng nhập đúng URL thumb, max >= min');
+
+        if (isNaN(max) || isNaN(min) || max < min) {
+            alert('Vui lòng nhập đúng max/min, trong đó max >= min');
             return;
         }
+
+        if (mode === 'timestamp') {
+            const baseUrl = normalizeBaseUrl(document.getElementById('timestampBaseInput').value);
+
+            if (!baseUrl || baseUrl === '/') {
+                alert('Vui lòng nhập URL thư mục gốc.');
+                return;
+            }
+
+            let name = prompt('Tên album:', 'Timestamp Album');
+            if (name === null) return;
+            name = name.trim() || 'Timestamp Album';
+
+            if (!tag) tag = 'Timestamp';
+
+            const count = max - min + 1;
+            const urlMap = await generateTimestampUrls(baseUrl, min, max);
+            const thumb = urlMap[max];
+
+            allAlbums.push({
+                name,
+                desc: `${name} (${count} ảnh)`,
+                tag,
+                max,
+                min,
+                thumb,
+                url: `${baseUrl}{i}-{timestamp}-{hex}.jpg`,
+                urlMap,
+                generator: 'timestamp-sha256-v1',
+                favorite: false,
+                dateAdded: Date.now()
+            });
+
+            saveAlbumsToStorage();
+
+            document.getElementById('maxInput').value = '';
+            document.getElementById('minInput').value = '';
+            document.getElementById('tagInput').value = '';
+            document.getElementById('timestampBaseInput').value = '';
+
+            applyFiltersAndSort();
+            renderTagChips();
+            alert(`✅ Đã thêm album Timestamp "${name}" với ${count} ảnh.`);
+            return;
+        }
+
+        const thumb = document.getElementById('thumbInput').value.trim();
+
+        if (!thumb) {
+            alert('Vui lòng nhập URL thumb.');
+            return;
+        }
+
         if (!tag) tag = guessTagFromUrl(thumb);
+
         let fileName = thumb.split('/').pop().split('?')[0];
         let name = fileName.replace(/[-_]\d+.*/, '').replace(/[._]/g, ' ').trim() || 'Album mới';
         let urlTemplate = guessUrlTemplate(thumb);
@@ -520,6 +640,7 @@
             favorite: false,
             dateAdded: Date.now()
         });
+
         saveAlbumsToStorage();
         document.getElementById('maxInput').value = '';
         document.getElementById('minInput').value = '';
@@ -657,6 +778,15 @@
         return urlTemplate.replace('{i}', idx);
     }
 
+    function buildAlbumImageUrl(album, idx) {
+        // Timestamp album: dùng URL đã sinh và lưu lại khi tạo album.
+        // Vì vậy reload trang không làm thay đổi filename.
+        if (album.generator === 'timestamp-sha256-v1' && album.urlMap && album.urlMap[idx]) {
+            return album.urlMap[idx];
+        }
+        return buildImageUrl(album.url, idx);
+    }
+
     // ===== RENDER ALBUM =====
     function renderAlbums() {
         const grid = document.getElementById('albumGrid');
@@ -753,7 +883,7 @@
         index = 0;
         document.getElementById('loadingIndicator').style.display = 'block';
         for (let i = album.max; i >= album.min; i--) {
-            images.push(buildImageUrl(album.url, i));
+            images.push(buildAlbumImageUrl(album, i));
         }
         setTimeout(() => {
             document.getElementById('loadingIndicator').style.display = 'none';
@@ -818,6 +948,7 @@
     });
 
     // ===== KHỞI CHẠY =====
+    toggleTimestampMode();
     loadAlbumsFromStorage();
     applyFiltersAndSort();
     renderTagChips();
